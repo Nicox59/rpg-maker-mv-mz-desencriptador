@@ -95,32 +95,32 @@ class Menu extends JMenuBar {
 	 * Creates the File-Menu
 	 */
 	private void constructFileMenu() {
-		this.file = new JMenu("File");
+		this.file = new JMenu("Archivo");
 
 		// Sub-Items
-		this.open = new JMenuItem("Select RPG MV/MZ Project...");
-		this.openCurrentDir = new JMenuItem("Select Project from current Directory");
-		this.openCurrentDirDecrypt = new JMenuItem("Select Project from current Dir & Decrypt");
-		this.openCurrentDirEncrypt = new JMenuItem("Select Project from current Dir & Encrypt...");
-		this.changeOutputDir = new JMenuItem("Change Output-Directory...");
-		this.changeOutputDirToCurrent = new JMenuItem("Change Output-Directory to current Directory");
-		this.openRPGDirExplorer = new JMenuItem("Show RPG-Dir in Explorer");
-		this.openOutputDirExplorer = new JMenuItem("Show Output-Dir in Explorer");
-		this.closeRPGProject = new JMenuItem("Close RPG MV/MZ Project");
-		this.exit = new JMenuItem("Exit");
+		this.open = new JMenuItem("Elegir carpeta del juego…");
+		this.openCurrentDir = new JMenuItem("Abrir juego desde el directorio de inicio");
+		this.openCurrentDirDecrypt = new JMenuItem("Desencriptar en el directorio de inicio");
+		this.openCurrentDirEncrypt = new JMenuItem("Encriptar en el directorio de inicio…");
+		this.changeOutputDir = new JMenuItem("Cambiar carpeta de destino…");
+		this.changeOutputDirToCurrent = new JMenuItem("Usar directorio de inicio como destino…");
+		this.openRPGDirExplorer = new JMenuItem("Abrir carpeta del juego");
+		this.openOutputDirExplorer = new JMenuItem("Abrir carpeta de destino");
+		this.closeRPGProject = new JMenuItem("Cerrar juego");
+		this.exit = new JMenuItem("Salir");
 	}
 
 	/**
 	 * Creates the Options-Menu
 	 */
 	private void constructOptionsMenu() {
-		this.options = new JMenu("Options");
+		this.options = new JMenu("Opciones");
 
 		// Sub-Items
-		this.ignoreFakeHeader = new JCheckBoxMenuItem("Ignore Fake-Header (Faster)");
-		this.loadInvalidRPGDirs = new JCheckBoxMenuItem("Load invalid RPG-MV-Dirs anyway");
-		this.clearOutputDir = new JCheckBoxMenuItem("Clear output Dir before Decrypt");
-		this.overwriteExistingFiles = new JCheckBoxMenuItem("Overwrite existing Files");
+		this.ignoreFakeHeader = new JCheckBoxMenuItem("Omitir comprobación de cabecera");
+		this.loadInvalidRPGDirs = new JCheckBoxMenuItem("Permitir carpetas sin validar");
+		this.clearOutputDir = new JCheckBoxMenuItem("Vaciar destino antes de procesar");
+		this.overwriteExistingFiles = new JCheckBoxMenuItem("Sobrescribir archivos existentes");
 		this.checkForUpdates = new JCheckBoxMenuItem("Auto check for Updates");
 	}
 
@@ -128,29 +128,29 @@ class Menu extends JMenuBar {
 	 * Creates the Decrypt-Menu
 	 */
 	private void constructDecryptMenu() {
-		this.decrypt = new JMenu("Decrypt");
+		this.decrypt = new JMenu("Desencriptar");
 
 		// Sub-Items
 		this.selectedFiles = new JMenuItem("Selected Files");
-		this.allFiles = new JMenuItem("All Files");
-		this.restoreImages = new JMenuItem("Restore Images (No Key)");
-		this.setEncryptionKey = new JMenuItem("Set Encryption-Key...");
-		this.setEncryptionFile = new JMenuItem("Key from Encrypted-PNG-File...");
-		this.changeDecrypterSignature = new JMenuItem("Change Header-Values...");
-		this.resetHeaderToDefault = new JMenuItem("Reset Header-Values");
+		this.allFiles = new JMenuItem("Desencriptar todos los archivos");
+		this.restoreImages = new JMenuItem("Recuperar imágenes sin clave");
+		this.setEncryptionKey = new JMenuItem("Introducir clave manualmente…");
+		this.setEncryptionFile = new JMenuItem("Extraer clave de una imagen…");
+		this.changeDecrypterSignature = new JMenuItem("Modificar cabecera…");
+		this.resetHeaderToDefault = new JMenuItem("Restablecer cabecera");
 	}
 
 	/**
 	 * Creates the Encrypt-Menu
 	 */
 	private void constructEncryptMenu() {
-		this.encrypt = new JMenu("Encrypt");
+		this.encrypt = new JMenu("Volver a encriptar");
 
 		// Sub-Items
 		this.encryptSelectedFilesMV = new JMenuItem("Selected Files (to MV)");
-		this.encryptAllFilesMV = new JMenuItem("All Files (to MV)");
+		this.encryptAllFilesMV = new JMenuItem("Encriptar todos en formato MV");
 		this.encryptSelectedFilesMZ = new JMenuItem("Selected Files (to MZ)");
-		this.encryptAllFilesMZ = new JMenuItem("All Files (to MZ)");
+		this.encryptAllFilesMZ = new JMenuItem("Encriptar todos en formato MZ");
 		this.setEncryptionKeyE = new JMenuItem(this.setEncryptionKey.getText());
 		this.setEncryptionFileE = new JMenuItem(this.setEncryptionFile.getText());
 		this.changeDecrypterSignatureE = new JMenuItem(this.changeDecrypterSignature.getText());
@@ -161,24 +161,24 @@ class Menu extends JMenuBar {
 	 * Creates the Tools-Menu
 	 */
 	private void constructToolsMenu() {
-		this.tools = new JMenu("Tools");
+		this.tools = new JMenu("Herramientas");
 
-		this.detectKeyFromEncryptedImg = new JMenuItem("Extract Key from .rpgmvp/.png_ File");
+		this.detectKeyFromEncryptedImg = new JMenuItem("Extraer clave de .rpgmvp o .png_…");
 		this.restoreProjectMV = new JMenuItem("Restore-Project (MV) (Experimental)");
 		this.restoreProjectMZ = new JMenuItem("Restore-Project (MZ) (Experimental)");
-		this.doClearOutputDir = new JMenuItem("Clear Output-Dir now");
+		this.doClearOutputDir = new JMenuItem("Vaciar carpeta de destino…");
 	}
 
 	/**
 	 * Creates the Info-Menu
 	 */
 	private void constructInfoMenu() {
-		this.info = new JMenu("Info");
+		this.info = new JMenu("Ayuda");
 
 		this.help = new JMenuItem("Help");
 		this.updateProgram = new JMenuItem("Check for Updates");
-		this.reportABug = new JMenuItem("Report a Bug...");
-		this.about = new JMenuItem("About");
+		this.reportABug = new JMenuItem("Ver incidencias del proyecto original");
+		this.about = new JMenuItem("Acerca de Petschko");
 	}
 
 	/**
@@ -209,10 +209,8 @@ class Menu extends JMenuBar {
 		this.options.add(this.clearOutputDir);
 		this.options.add(this.overwriteExistingFiles);
 		this.options.addSeparator();
-		this.options.add(this.checkForUpdates);
 
 		this.add(this.decrypt);
-		this.decrypt.add(this.selectedFiles);
 		this.decrypt.add(this.allFiles);
 		this.decrypt.add(this.restoreImages);
 		this.decrypt.addSeparator();
@@ -222,10 +220,8 @@ class Menu extends JMenuBar {
 		this.decrypt.add(this.resetHeaderToDefault);
 
 		this.add(this.encrypt);
-		this.encrypt.add(this.encryptSelectedFilesMV);
 		this.encrypt.add(this.encryptAllFilesMV);
 		this.encrypt.addSeparator();
-		this.encrypt.add(this.encryptSelectedFilesMZ);
 		this.encrypt.add(this.encryptAllFilesMZ);
 		this.encrypt.addSeparator();
 		this.encrypt.add(this.setEncryptionFileE);
@@ -235,14 +231,10 @@ class Menu extends JMenuBar {
 
 		this.add(this.tools);
 		this.tools.add(this.detectKeyFromEncryptedImg);
-		this.tools.add(this.restoreProjectMV);
-		this.tools.add(this.restoreProjectMZ);
 		this.tools.addSeparator();
 		this.tools.add(this.doClearOutputDir);
 
 		this.add(this.info);
-		this.info.add(this.help);
-		this.info.add(this.updateProgram);
 		this.info.add(this.reportABug);
 		this.info.addSeparator();
 		this.info.add(this.about);
@@ -353,7 +345,7 @@ class Menu extends JMenuBar {
 		if(Functions.strToBool(App.preferences.getConfig(Preferences.LOAD_INVALID_RPG_DIRS, "false")))
 			this.loadInvalidRPGDirs.setState(true);
 
-		if(Functions.strToBool(App.preferences.getConfig(Preferences.CLEAR_OUTPUT_DIR_BEFORE_DECRYPT, "true")))
+		if(Functions.strToBool(App.preferences.getConfig(Preferences.CLEAR_OUTPUT_DIR_BEFORE_DECRYPT, "false")))
 			this.clearOutputDir.setState(true);
 
 		if(! this.clearOutputDir.isSelected()) {
@@ -379,7 +371,7 @@ class Menu extends JMenuBar {
 	 */
 	void assignActionListeners(GUI gui) {
 		// -- File
-		this.open.addActionListener(ActionListener.selectRPGMDir(gui));
+		this.open.addActionListener(ActionListener.selectRPGMDir(gui, false));
 		this.openCurrentDir.addActionListener(e -> { gui.openRPGProject(".", true);});
 		this.openCurrentDirDecrypt.addActionListener(e -> {gui.openRPGProjectDecrypt(".");});
 		this.openCurrentDirEncrypt.addActionListener(e -> {gui.openRPGProjectEncrypt(".");});
@@ -454,14 +446,17 @@ class Menu extends JMenuBar {
 		);
 
 		// Decryption
-		this.allFiles.addActionListener(new WorkerDecryption(gui, gui.getRpgProject().getEncryptedFiles()));
-		this.restoreImages.addActionListener(new WorkerDecryption(gui, gui.getRpgProject().getEncryptedImages(), true));
+		this.allFiles.addActionListener(e -> gui.startDecryption());
+		this.restoreImages.addActionListener(e -> new WorkerDecryption(gui, gui.getRpgProject().getEncryptedImages(), true).actionPerformed(e));
 
 		// Encryption
-		WorkerEncryption encryptToMz = new WorkerEncryption(gui, gui.getRpgProject().getResourceFiles());
-		encryptToMz.toMv = false;
-		this.encryptAllFilesMV.addActionListener(new WorkerEncryption(gui, gui.getRpgProject().getResourceFiles()));
-		this.encryptAllFilesMZ.addActionListener(encryptToMz);
+		this.encryptAllFilesMV.addActionListener(e ->
+				new WorkerEncryption(gui, gui.getRpgProject().getResourceFiles()).actionPerformed(e));
+		this.encryptAllFilesMZ.addActionListener(e -> {
+			WorkerEncryption worker = new WorkerEncryption(gui, gui.getRpgProject().getResourceFiles());
+			worker.toMv = false;
+			worker.actionPerformed(e);
+		});
 	}
 
 	/**

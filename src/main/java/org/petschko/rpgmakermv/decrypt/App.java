@@ -6,7 +6,11 @@ import org.petschko.lib.gui.notification.ErrorWindow;
 import org.petschko.rpgmakermv.decrypt.cmd.CMD;
 import org.petschko.rpgmakermv.decrypt.gui.GUI;
 
+import javax.swing.SwingUtilities;
 import java.io.IOException;
+import java.net.URISyntaxException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.jar.Attributes;
 import java.util.jar.Manifest;
 
@@ -29,10 +33,6 @@ public class App {
 		// Dynamically read the Versions number into the CFG
 		Config.setVersion(readMfVersion());
 
-		// Ensure System output dir always exists
-		if(! File.existsDir(Config.DEFAULT_OUTPUT_DIR))
-			File.createDirectory(Config.DEFAULT_OUTPUT_DIR);
-
 		// Check whats given from CMD
 		if(args.length > 0) {
 			useGUI = false;
@@ -44,12 +44,26 @@ public class App {
 			System.out.println(Config.PROGRAM_NAME + " - " + Config.VERSION + " by " + Const.CREATOR);
 
 			// Use GUI
-			preferences = new Preferences(Config.PREFERENCES_FILE);
-			outputDir = App.preferences.getConfig(Preferences.LAST_OUTPUT_DIR, Config.DEFAULT_OUTPUT_DIR);
-			gui = new GUI();
+			Path appFolder = applicationFolder();
+			preferences = new Preferences(appFolder.resolve("config-interfaz-es.pref").toString());
+			String savedOutput = preferences.getConfig(Preferences.LAST_OUTPUT_DIR, Config.DEFAULT_OUTPUT_DIR);
+			outputDir = appFolder.resolve(savedOutput).normalize().toString();
+			Config.UPDATE_CHECK = false;
+			SwingUtilities.invokeLater(() -> gui = new GUI());
 		} else {
 			// Use Command-Line Version
+			if (!File.existsDir(Config.DEFAULT_OUTPUT_DIR))
+				File.createDirectory(Config.DEFAULT_OUTPUT_DIR);
 			cmd.runCMD();
+		}
+	}
+
+	public static Path applicationFolder() {
+		try {
+			Path location = Paths.get(App.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+			return java.nio.file.Files.isDirectory(location) ? location : location.getParent();
+		} catch (URISyntaxException error) {
+			throw new IllegalStateException("No se pudo localizar la carpeta del programa.", error);
 		}
 	}
 

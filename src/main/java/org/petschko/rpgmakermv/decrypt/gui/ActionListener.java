@@ -112,7 +112,7 @@ class ActionListener {
 	 * @param gui - Main GUI Object
 	 * @return - Select RPG-Maker Project-Dir ActionListener
 	 */
-	static java.awt.event.ActionListener selectRPGMDir(GUI gui) {
+	static java.awt.event.ActionListener selectRPGMDir(GUI gui, boolean showInfo) {
 		return e -> {
 			String openDir = App.preferences.getConfig(Preferences.LAST_RPG_DIR, ".");
 
@@ -121,12 +121,13 @@ class ActionListener {
 
 			UIManager.put("FileChooser.readOnly", Boolean.TRUE);
 			JDirectoryChooser dirChooser = new JDirectoryChooser(openDir);
-			int choose = dirChooser.showDialog(gui.getMainWindow(), null);
+			dirChooser.setDialogTitle("Elegir carpeta del juego");
+			int choose = dirChooser.showDialog(gui.getMainWindow(), "Elegir carpeta");
 
 			if(dirChooser.getSelectedFile() != null && choose == JDirectoryChooser.APPROVE_OPTION) {
 				App.preferences.setConfig(Preferences.LAST_RPG_DIR, dirChooser.getCurrentDirectory().getPath());
 
-				gui.openRPGProject(dirChooser.getSelectedFile().getPath(), true);
+				gui.openRPGProject(dirChooser.getSelectedFile().getPath(), showInfo);
 			}
 		};
 	}
@@ -150,7 +151,8 @@ class ActionListener {
 
 			UIManager.put("FileChooser.readOnly", Boolean.TRUE);
 			JDirectoryChooser dirChooser = new JDirectoryChooser(openDir);
-			int choose = dirChooser.showDialog(gui.getMainMenu(), null);
+			dirChooser.setDialogTitle("Elegir carpeta de destino");
+			int choose = dirChooser.showDialog(gui.getMainWindow(), "Usar carpeta");
 
 			if(dirChooser.getSelectedFile() != null && choose == JDirectoryChooser.APPROVE_OPTION) {
 				App.preferences.setConfig(Preferences.LAST_OUTPUT_PARENT_DIR, dirChooser.getCurrentDirectory().getPath());
@@ -184,7 +186,7 @@ class ActionListener {
 					1
 			);
 
-			if(answer == 1)
+			if(answer != JOptionPane.YES_OPTION)
 				return;
 
 			final String newDir = ".";

@@ -13,6 +13,10 @@ import org.petschko.rpgmakermv.decrypt.Preferences;
 import javax.swing.SwingWorker;
 import javax.swing.ProgressMonitor;
 import java.awt.event.ActionEvent;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.concurrent.ExecutionException;
 import java.awt.event.ActionListener;
 import java.util.ArrayList;
 
@@ -95,20 +99,21 @@ public class WorkerEncryption  extends SwingWorker<Void, Void> implements Action
 	/**
 	 * Prepares the Output Dir by either setting the alternative dir or clearing it, if it's so desired by the User
 	 */
-	protected void prepareOutputDir() {
-		// Set Alternative output dir
-		if(this.alternateOutPutDir != null)
-			gui.getRpgProject().setOutputPath(this.alternateOutPutDir);
+	protected void prepareOutputDir() throws IOException {
+		String destination = this.alternateOutPutDir == null ? App.outputDir : this.alternateOutPutDir;
+		Files.createDirectories(Paths.get(destination));
+		gui.getRpgProject().setOutputPath(destination);
 
 		// Clear Output-Dir if checked but only if not alternate output dir or current dir
 		if(!App.outputDir.equals(".") && this.alternateOutPutDir == null) {
 			if(
 				Functions.strToBool(
-					App.preferences.getConfig(Preferences.CLEAR_OUTPUT_DIR_BEFORE_DECRYPT, "true")
+					App.preferences.getConfig(Preferences.CLEAR_OUTPUT_DIR_BEFORE_DECRYPT, "false")
 				) && ! this.ignoreClearing
 			) {
 				this.progressMonitor.setNote("Clearing Output-Directory...");
-				File.clearDirectory(App.outputDir);
+				if (new java.io.File(App.outputDir).exists() && !File.clearDirectory(App.outputDir))
+					throw new IOException("No se pudo vaciar la carpeta de destino.");
 			}
 		}
 	}
@@ -232,7 +237,7 @@ public class WorkerEncryption  extends SwingWorker<Void, Void> implements Action
 	 * @return the computed result
 	 */
 	@Override
-	protected Void doInBackground() {
+	protected Void doInBackground() throws IOException {
 		if(! this.initChecksOk())
 			return null;
 
@@ -265,6 +270,18 @@ public class WorkerEncryption  extends SwingWorker<Void, Void> implements Action
 	@Override
 	protected void done() {
 		this.progressMonitor.close();
+		gui.setExtractionRunning(false);
+		try {
+			get();
+		} catch (java.util.concurrent.CancellationException cancelled) {
+			// The existing cancellation message below applies.
+		} catch (InterruptedException | ExecutionException error) {
+			if (error instanceof InterruptedException)
+				Thread.currentThread().interrupt();
+			javax.swing.JOptionPane.showMessageDialog(gui.getMainWindow(), error.getMessage(),
+					"Error al encriptar", javax.swing.JOptionPane.ERROR_MESSAGE);
+			return;
+		}
 
 		// Reset Files/ActionListener
 		if(this.closeProjectWhenDone) {
@@ -293,6 +310,14 @@ public class WorkerEncryption  extends SwingWorker<Void, Void> implements Action
 	 */
 	@Override
 	public void actionPerformed(ActionEvent e) {
-		this.execute();
+		if (gui.isExtractionRunning())
+			return;
+		if (!ignoreClearing && Boolean.parseBoolean(App.preferences.getConfig(
+				Preferences.CLEAR_OUTPUT_DIR_BEFORE_DECRYPT, "false"))
+				&& new java.io.File(App.outputDir).exists()
+				&& !gui.confirmClearOutput(Paths.get(App.outputDir)))
+			return;
+		gui.setExtractionRunning(true);
+		execute();
 	}
 }

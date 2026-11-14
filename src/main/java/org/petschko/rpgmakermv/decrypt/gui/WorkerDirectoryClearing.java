@@ -81,6 +81,7 @@ class WorkerDirectoryClearing extends SwingWorker<Void, Void> implements ActionL
 	@Override
 	protected void done() {
 		this.jDialog.dispose();
+		gui.setExtractionRunning(false);
 
 		// Reset this ActionListener
 		if(directoryPath != null)
@@ -97,7 +98,8 @@ class WorkerDirectoryClearing extends SwingWorker<Void, Void> implements ActionL
 		if(this.directoryPath == null)
 			return;
 
-		this.jDialog = new JDialog();
+		gui.setExtractionRunning(true);
+		this.jDialog = new JDialog(gui.getMainWindow());
 		JLabel text = new JLabel("Please wait while clearing the Directory: " + this.directoryPath);
 		text.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
 		this.jDialog.setTitle("Please wait...");

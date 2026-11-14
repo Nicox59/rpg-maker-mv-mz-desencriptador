@@ -1,168 +1,186 @@
 package org.petschko.rpgmakermv.decrypt.gui;
 
 import org.petschko.lib.File;
-import org.petschko.lib.Functions;
-import org.petschko.lib.gui.notification.InfoWindow;
 import org.petschko.rpgmakermv.decrypt.App;
 import org.petschko.rpgmakermv.decrypt.Preferences;
 
+import javax.swing.JOptionPane;
 import javax.swing.ProgressMonitor;
 import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.concurrent.ExecutionException;
 
-/**
- * @author Peter Dragicevic
- */
-class WorkerDecryption extends WorkerEncryption implements ActionListener {
-	private boolean restoreImages = false;
+class WorkerDecryption extends WorkerEncryption {
+	private final boolean restoreImages;
+	private Path projectRoot;
+	private Path destination;
+	private boolean overwrite;
+	private int saved;
+	private int skipped;
+	private int failed;
+	private String firstFailure;
+	private boolean stopped;
 
-	/**
-	 * WorkerDecryption constructor
-	 *
-	 * @param gui - GUI-Object
-	 * @param files - Files to Decrypt
-	 */
 	WorkerDecryption(GUI gui, ArrayList<File> files) {
-		super(gui, files);
+		this(gui, files, false);
 	}
 
-	/**
-	 * WorkerDecryption constructor
-	 *
-	 * @param gui - GUI-Object
-	 * @param files - Files to Decrypt
-	 * @param restoreImages - Restores Images without key
-	 */
 	WorkerDecryption(GUI gui, ArrayList<File> files, boolean restoreImages) {
 		super(gui, files, false);
 		this.restoreImages = restoreImages;
-		this.init();
 	}
 
-	/**
-	 * Inits
-	 */
 	@Override
-	protected void init() {
-		this.progressMonitor = new ProgressMonitor(gui.getMainWindow(), this.restoreImages ? "Restoring..." : "Decrypting...", "Preparing...", 0, this.files.size());
-		this.progressMonitor.setProgress(0);
-	}
+	public void actionPerformed(ActionEvent event) {
+		if (gui.isExtractionRunning() || gui.getRpgProject() == null || gui.getDecrypter() == null)
+			return;
 
-	/**
-	 * Decrypts all Files as long it's not canceled
-	 */
-	protected void decryptFiles() {
-		int i = 0;
-		for(File file : this.files) {
-			// Check if cancel button was pressed
-			if(this.progressMonitor.isCanceled()) {
-				this.cancel(true);
+		projectRoot = Paths.get(gui.getRpgProject().getPath()).toAbsolutePath().normalize();
+		destination = Paths.get(alternateOutPutDir == null ? App.outputDir : alternateOutPutDir)
+				.toAbsolutePath().normalize();
+		overwrite = Boolean.parseBoolean(App.preferences.getConfig(Preferences.OVERWRITE_FILES, "false"));
+
+		if (!restoreImages && gui.getDecrypter().getDecryptCode() == null) {
+			JOptionPane.showMessageDialog(gui.getMainWindow(), "Introduce la clave desde el menú Desencriptar.",
+					"Falta la clave", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+
+		if (!ignoreClearing && Boolean.parseBoolean(
+				App.preferences.getConfig(Preferences.CLEAR_OUTPUT_DIR_BEFORE_DECRYPT, "false"))) {
+			if (Files.exists(destination) && !gui.confirmClearOutput(destination))
+				return;
+			try {
+				if (Files.exists(destination) && !File.clearDirectory(destination.toString()))
+					throw new IOException("No se pudo vaciar la carpeta");
+			} catch (IOException error) {
+				JOptionPane.showMessageDialog(gui.getMainWindow(), error.getMessage() + "\n" + destination,
+						"Carpeta de destino", JOptionPane.ERROR_MESSAGE);
 				return;
 			}
-
-			this.progressMonitor.setNote("File: " + file.getFilePath());
-
-			try {
-				System.out.println("Decrypt: " + file.getFilePath());
-				gui.getDecrypter().decryptFile(file, this.restoreImages);
-			} catch(Exception e1) {
-				e1.printStackTrace();
-			} finally {
-				if(! this.restoreImages || file.isImage()) {
-					gui.getRpgProject().saveFile(
-						file,
-						Functions.strToBool(App.preferences.getConfig(Preferences.OVERWRITE_FILES, "false"))
-					);
-				}
-			}
-
-			// Add Progress to Progress-Monitor
-			i++;
-			this.progressMonitor.setProgress(i);
 		}
+
+		progressMonitor = new ProgressMonitor(gui.getMainWindow(),
+				restoreImages ? "Recuperando imágenes…" : "Desencriptando archivos…",
+				destination.toString(), 0, files.size());
+		addPropertyChangeListener(eventChange -> {
+			if ("progress".equals(eventChange.getPropertyName()))
+				progressMonitor.setProgress((int) eventChange.getNewValue() * files.size() / 100);
+		});
+		gui.setStatus(restoreImages ? "Recuperando imágenes…" : "Desencriptando…");
+		gui.setExtractionRunning(true);
+		execute();
 	}
 
-	/**
-	 * Computes a result, or throws an exception if unable to do so.
-	 *
-	 * Note that this method is executed only once.
-	 *
-	 * Note: this method is executed in a background thread.
-	 *
-	 * @return the computed result
-	 */
 	@Override
-	protected Void doInBackground() {
-		if(! this.initChecksOk())
-			return null;
+	protected Void doInBackground() throws IOException {
+		Files.createDirectories(destination);
+		Path realDestination = destination.toRealPath();
+		gui.getDecrypter().setIgnoreFakeHeader(Boolean.parseBoolean(
+				App.preferences.getConfig(Preferences.IGNORE_FAKE_HEADER, "true")));
 
-		this.prepareOutputDir();
-		this.prepareDecrypter();
+		int processed = 0;
+		for (File original : files) {
+			if (progressMonitor.isCanceled()) {
+				stopped = true;
+				break;
+			}
 
-		// Check if Decrypter already has a Key
-		if(! this.checkForKey(false))
-			return null;
-
-		// Decrypt and Save Files
-		this.decryptFiles();
-
+			try {
+				saveDecryptedFile(original, realDestination);
+			} catch (FileAlreadyExistsException existing) {
+				skipped++;
+			} catch (Exception error) {
+				failed++;
+				if (firstFailure == null)
+					firstFailure = original.getFullFileName() + " · " + error.getMessage();
+			}
+			setProgress(++processed * 100 / files.size());
+		}
 		return null;
 	}
 
-	/**
-	 * Executed on the <i>Event Dispatch Thread</i> after the {@code doInBackground}
-	 * method is finished. The default
-	 * implementation does nothing. Subclasses may override this method to
-	 * perform completion actions on the <i>Event Dispatch Thread</i>. Note
-	 * that you can query status inside the implementation of this method to
-	 * determine the result of this task or whether this task has been cancelled.
-	 *
-	 * @see #doInBackground
-	 * @see #isCancelled()
-	 * @see #get
-	 */
-	@Override
-	protected void done() {
-		this.progressMonitor.close();
+	private void saveDecryptedFile(File original, Path realDestination) throws Exception {
+		Path source = Paths.get(original.getFilePath()).toAbsolutePath().normalize();
+		if (!source.startsWith(projectRoot))
+			throw new IOException("El archivo está fuera de la carpeta del juego.");
 
-		// Reset Files/ActionListener
-		if(this.closeProjectWhenDone) {
-			gui.closeRPGProject();
-		} else {
-			gui.openRPGProject(gui.getRpgProject().getPath(), false);
+		// Decryption changes the File object's extension. Keep the project's list reusable.
+		File resource = new File(original.getFilePath());
+		gui.getDecrypter().decryptFile(resource, restoreImages);
+		if (resource.getContent() == null || resource.isFileEncryptedExt())
+			throw new IOException("No se pudo desencriptar el contenido.");
+
+		Path relative = projectRoot.relativize(source);
+		Path target = destination.resolve(relative).resolveSibling(resource.getFullFileName());
+		Path parent = realDestination;
+		for (Path component : destination.relativize(target.getParent())) {
+			if (component.toString().isEmpty())
+				continue;
+			parent = parent.resolve(component);
+			try {
+				Files.createDirectory(parent);
+			} catch (FileAlreadyExistsException existing) {
+				if (!Files.isDirectory(parent, java.nio.file.LinkOption.NOFOLLOW_LINKS)
+						|| !parent.toRealPath().startsWith(realDestination))
+					throw new IOException("La ruta de salida redirige a otra carpeta.", existing);
+			}
 		}
+		target = parent.resolve(target.getFileName());
+		if (Files.isSymbolicLink(target))
+			throw new IOException("El archivo de destino es un enlace.");
+		if (!overwrite && Files.exists(target))
+			throw new FileAlreadyExistsException(target.toString());
 
-		if(this.isCancelled()) {
-			System.out.println("Cancelled...");
-
-			InfoWindow infoWindow;
-			if(this.restoreImages)
-				infoWindow = new InfoWindow("Restoring canceled!");
-			else
-				infoWindow = new InfoWindow("Decryption canceled!");
-
-			infoWindow.show(gui.getMainWindow());
-		} else {
-			System.out.println("Done.");
-
-			InfoWindow infoWindow;
-			if(this.restoreImages)
-				infoWindow = new InfoWindow("Images are restored! ^-^");
-			else
-				infoWindow = new InfoWindow("Decryption complete! =)");
-
-			infoWindow.show(gui.getMainWindow());
+		Path temp = Files.createTempFile(parent, ".rpg-", ".tmp");
+		try {
+			Files.write(temp, resource.getContent());
+			if (overwrite) {
+				try {
+					Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+				} catch (AtomicMoveNotSupportedException unsupported) {
+					Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+				}
+			} else {
+				Files.move(temp, target);
+			}
+			saved++;
+		} finally {
+			Files.deleteIfExists(temp);
 		}
 	}
 
-	/**
-	 * Invoked when an action occurs.
-	 *
-	 * @param e - ActionEvent
-	 */
 	@Override
-	public void actionPerformed(ActionEvent e) {
-		this.execute();
+	protected void done() {
+		progressMonitor.close();
+		gui.setExtractionRunning(false);
+		String totals = saved + " guardados · " + skipped + " ya existían · " + failed + " con errores";
+		String heading = stopped ? "Proceso cancelado" : "Resultado";
+		int messageType = failed == 0 ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE;
+		try {
+			get();
+		} catch (InterruptedException error) {
+			Thread.currentThread().interrupt();
+			heading = "Proceso interrumpido";
+			messageType = JOptionPane.ERROR_MESSAGE;
+		} catch (ExecutionException error) {
+			heading = "Error al procesar la extracción";
+			firstFailure = error.getCause().getMessage();
+			messageType = JOptionPane.ERROR_MESSAGE;
+		}
+		if (closeProjectWhenDone)
+			gui.closeRPGProject();
+		gui.setStatus(heading + " · " + totals);
+		JOptionPane.showMessageDialog(gui.getMainWindow(),
+				totals + "\n\nDestino\n" + destination
+						+ (firstFailure == null ? "" : "\n\nPrimer error\n" + firstFailure),
+				heading, messageType);
 	}
 }

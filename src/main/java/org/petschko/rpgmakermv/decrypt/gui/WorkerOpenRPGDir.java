@@ -96,7 +96,6 @@ class WorkerOpenRPGDir extends SwingWorker<Void, Void> {
 			return null;
 		}
 
-		createFileList();
 		return null;
 	}
 
@@ -114,7 +113,9 @@ class WorkerOpenRPGDir extends SwingWorker<Void, Void> {
 	 */
 	@Override
 	protected void done() {
+		gui.setExtractionRunning(false);
 		if(! this.isCancelled()) {
+			createFileList();
 			boolean keyFound = false;
 
 			// Set values for the GUI and the Decrypter
@@ -138,7 +139,7 @@ class WorkerOpenRPGDir extends SwingWorker<Void, Void> {
 			try {
 				gui.getDecrypter().detectEncryptionKeyFromJson(gui.getRpgProject().getSystem(), gui.getRpgProject().getEncryptionKeyName());
 				keyFound = true;
-			} catch(NullPointerException nullPointerException) {
+			} catch(NullPointerException | org.json.JSONException keyError) {
 				gui.getMainMenu().disableOnNoKey(false, gui);
 			}
 
@@ -146,7 +147,10 @@ class WorkerOpenRPGDir extends SwingWorker<Void, Void> {
 			gui.projectInfo.setValuesFromRPGProject(gui.getRpgProject());
 			gui.projectInfo.setValuesFromDecrypter(gui.getDecrypter());
 			gui.projectInfo.refresh();
-			gui.getMainWindow().pack();
+			gui.refreshProjectPaths();
+			int encryptedCount = gui.getRpgProject().getEncryptedFiles().size();
+			gui.setStatus(encryptedCount == 0 ? "No se encontraron archivos encriptados."
+					: encryptedCount + " archivos encriptados · " + (keyFound ? "Clave detectada" : "Falta la clave"));
 
 			// Done
 			if(this.showInfoWindow || this.showImportantMessages) {
@@ -218,6 +222,9 @@ class WorkerOpenRPGDir extends SwingWorker<Void, Void> {
 				runEndJobs();
 		}
 
+		if (this.isCancelled())
+			gui.setStatus("No se pudo abrir la carpeta seleccionada.");
+
 		// Close Project if its set
 		if(this.closeProjectWhenDone)
 			gui.closeRPGProject();
@@ -248,12 +255,13 @@ class WorkerOpenRPGDir extends SwingWorker<Void, Void> {
 	 */
 	private void runEndJobs() {
 		if(this.decryptWhenDone) {
+			this.closeProjectWhenDone = false;
 			WorkerDecryption decryptWorker = new WorkerDecryption(gui, gui.getRpgProject().getEncryptedFiles());
 			decryptWorker.alternateOutPutDir = this.directoryPath;
 			decryptWorker.closeProjectWhenDone = true;
 			decryptWorker.ignoreClearing = true;
 
-			decryptWorker.execute();
+			decryptWorker.actionPerformed(null);
 		} else if(this.encryptWhenDone) {
 			WorkerEncryption encryptWorker = new WorkerEncryption(gui, gui.getRpgProject().getResourceFiles());
 			encryptWorker.alternateOutPutDir = this.directoryPath;
@@ -273,7 +281,7 @@ class WorkerOpenRPGDir extends SwingWorker<Void, Void> {
 					return;
 			}
 
-			encryptWorker.execute();
+			encryptWorker.actionPerformed(null);
 		}
 
 		// Ensure the project will only be closed after these jobs are done

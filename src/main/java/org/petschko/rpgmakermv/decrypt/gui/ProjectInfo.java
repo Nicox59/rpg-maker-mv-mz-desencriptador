@@ -40,7 +40,7 @@ class ProjectInfo extends JPanel {
 	 * and a flow layout.
 	 */
 	ProjectInfo() {
-		this.setBorder(BorderFactory.createTitledBorder("Project-Info"));
+		this.setBorder(BorderFactory.createTitledBorder("Información del juego"));
 		this.setLayout(new GridLayout(2, 1));
 
 		mainInfo.setBorder(BorderFactory.createEmptyBorder(5,7, 5, 7));
@@ -92,7 +92,7 @@ class ProjectInfo extends JPanel {
 	 * @param encryptionKey - Encryption-Key
 	 */
 	void setEncryptionKey(String encryptionKey) {
-		this.encryptionKey = encryptionKey;
+		this.encryptionKey = encryptionKey == null ? null : "Detectada";
 	}
 
 	/**
@@ -155,7 +155,7 @@ class ProjectInfo extends JPanel {
 		if(decrypter == null)
 			return;
 
-		this.encryptionKey = decrypter.getDecryptCode();
+		this.encryptionKey = decrypter.getDecryptCode() == null ? null : "Detectada";
 		this.headerLen = decrypter.getHeaderLen();
 		this.signature = decrypter.getSignature();
 		this.version = decrypter.getVersion();
@@ -197,35 +197,35 @@ class ProjectInfo extends JPanel {
 		removeAllLayouts();
 		this.keyInfo.setLayout(new BoxLayout(this.keyInfo, BoxLayout.Y_AXIS));
 
-		this.encryptedFiles.add(new JLabel("Encrypted Files:"));
+		this.encryptedFiles.add(new JLabel("Archivos encriptados:"));
 		JLabel encryptedFilesCountLabel = new JLabel(String.valueOf(this.encryptedFilesCount));
 		if(this.encryptedFilesCount == 0)
 			encryptedFilesCountLabel.setForeground(Color.RED);
 		this.encryptedFiles.add(encryptedFilesCountLabel);
 
-		this.resourceFiles.add(new JLabel("Resource-Files:"));
+		this.resourceFiles.add(new JLabel("Recursos sin encriptar:"));
 		JLabel resourceFilesCountLabel = new JLabel(String.valueOf(this.resourceFilesCount));
 		if(this.resourceFilesCount == 0)
 			resourceFilesCountLabel.setForeground(Color.RED);
 		this.resourceFiles.add(resourceFilesCountLabel);
 
 		this.systemFile.add(new JLabel("System.json:"));
-		JLabel hasSystemJsonLabel = new JLabel(this.hasSystemFile ? "Found" : "Not Found");
+		JLabel hasSystemJsonLabel = new JLabel(this.hasSystemFile ? "Encontrado" : "Sin detectar");
 		hasSystemJsonLabel.setForeground(this.hasSystemFile ? new Color(6, 125, 23) : Color.RED);
 		this.systemFile.add(hasSystemJsonLabel);
 
-		this.projectFile.add(new JLabel("Project-File:"));
-		JLabel hasProjectFile = new JLabel(this.hasProjectFile ? "Found" : "Not Found");
+		this.projectFile.add(new JLabel("Archivo de proyecto:"));
+		JLabel hasProjectFile = new JLabel(this.hasProjectFile ? "Encontrado" : "Sin detectar");
 		hasProjectFile.setForeground(this.hasProjectFile ? new Color(6, 125, 23) : Color.RED);
 		this.projectFile.add(hasProjectFile);
 
-		this.jEncryptionKey.add(new JLabel("Key: "));
+		this.jEncryptionKey.add(new JLabel("Clave: "));
 		JLabel keyLabel = new JLabel(this.encryptionKey == null ? "Not Found!" : this.encryptionKey);
 		if(this.encryptionKey == null)
 			keyLabel.setForeground(Color.RED);
 		this.jEncryptionKey.add(keyLabel);
 
-		this.jHeaderLen.add(new JLabel("Header-Length: "));
+		this.jHeaderLen.add(new JLabel("Longitud de cabecera: "));
 		JLabel headerLabel = new JLabel(String.valueOf(this.headerLen));
 		if(this.headerLen != Decrypter.DEFAULT_HEADER_LEN && this.headerLen != 0) {
 			headerLabel.setForeground(Color.BLUE);
@@ -235,7 +235,7 @@ class ProjectInfo extends JPanel {
 			headerLabel.setForeground(Color.RED);
 		this.jHeaderLen.add(headerLabel);
 
-		this.jSignature.add(new JLabel("Signature: "));
+		this.jSignature.add(new JLabel("Firma: "));
 		JLabel signatureLabel = new JLabel(this.signature == null ? "-" : this.signature);
 		if(this.signature == null)
 			signatureLabel.setForeground(Color.RED);
