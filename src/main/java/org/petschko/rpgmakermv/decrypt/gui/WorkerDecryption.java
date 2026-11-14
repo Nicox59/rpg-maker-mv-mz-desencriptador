@@ -43,8 +43,7 @@ class WorkerDecryption extends WorkerEncryption {
 			return;
 
 		projectRoot = Paths.get(gui.getRpgProject().getPath()).toAbsolutePath().normalize();
-		destination = Paths.get(alternateOutPutDir == null ? App.outputDir : alternateOutPutDir)
-				.toAbsolutePath().normalize();
+		destination = outputDirectory();
 		overwrite = Boolean.parseBoolean(App.preferences.getConfig(Preferences.OVERWRITE_FILES, "false"));
 
 		if (!restoreImages && gui.getDecrypter().getDecryptCode() == null) {
@@ -53,19 +52,8 @@ class WorkerDecryption extends WorkerEncryption {
 			return;
 		}
 
-		if (!ignoreClearing && Boolean.parseBoolean(
-				App.preferences.getConfig(Preferences.CLEAR_OUTPUT_DIR_BEFORE_DECRYPT, "false"))) {
-			if (Files.exists(destination) && !gui.confirmClearOutput(destination))
-				return;
-			try {
-				if (Files.exists(destination) && !File.clearDirectory(destination.toString()))
-					throw new IOException("No se pudo vaciar la carpeta");
-			} catch (IOException error) {
-				JOptionPane.showMessageDialog(gui.getMainWindow(), error.getMessage() + "\n" + destination,
-						"Carpeta de destino", JOptionPane.ERROR_MESSAGE);
-				return;
-			}
-		}
+		if (shouldClearOutput() && Files.exists(destination) && !gui.confirmClearOutput(destination))
+			return;
 
 		progressMonitor = new ProgressMonitor(gui.getMainWindow(),
 				restoreImages ? "Recuperando imágenes…" : "Desencriptando archivos…",
@@ -81,7 +69,11 @@ class WorkerDecryption extends WorkerEncryption {
 
 	@Override
 	protected Void doInBackground() throws IOException {
+		if (alternateOutPutDir == null)
+			gui.validateProjectOutput(destination);
 		Files.createDirectories(destination);
+		if (shouldClearOutput() && !File.clearDirectory(destination.toString()))
+			throw new IOException("No se pudo vaciar la carpeta de destino.");
 		Path realDestination = destination.toRealPath();
 		gui.getDecrypter().setIgnoreFakeHeader(Boolean.parseBoolean(
 				App.preferences.getConfig(Preferences.IGNORE_FAKE_HEADER, "true")));

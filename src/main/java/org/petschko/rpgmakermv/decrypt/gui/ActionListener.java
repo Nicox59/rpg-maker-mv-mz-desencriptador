@@ -140,10 +140,6 @@ class ActionListener {
 	 */
 	static java.awt.event.ActionListener changeOutputDirectory(GUI gui) {
 		return e -> {
-			// Warn the user that the selected directory will be cleared
-			if(Boolean.parseBoolean(App.preferences.getConfig(Preferences.CLEAR_OUTPUT_DIR_BEFORE_DECRYPT, "true")))
-				new InfoWindow("You have chosen, that the selected Directory will be cleared.\nBeware that this Program clear the selected Directory (Deletes all Files within)! Don't select directories where you have important Files or Sub-Directories in!\n\n(Or turn off the clearing under Options)", "Important Info about your Files").show(gui.getMainWindow());
-
 			String openDir = App.preferences.getConfig(Preferences.LAST_OUTPUT_PARENT_DIR, ".");
 
 			if(! File.existsDir(openDir))
@@ -151,14 +147,13 @@ class ActionListener {
 
 			UIManager.put("FileChooser.readOnly", Boolean.TRUE);
 			JDirectoryChooser dirChooser = new JDirectoryChooser(openDir);
-			dirChooser.setDialogTitle("Elegir carpeta de destino");
+			dirChooser.setDialogTitle("Elegir carpeta base de destino");
 			int choose = dirChooser.showDialog(gui.getMainWindow(), "Usar carpeta");
 
 			if(dirChooser.getSelectedFile() != null && choose == JDirectoryChooser.APPROVE_OPTION) {
 				App.preferences.setConfig(Preferences.LAST_OUTPUT_PARENT_DIR, dirChooser.getCurrentDirectory().getPath());
 				App.preferences.setConfig(Preferences.LAST_OUTPUT_DIR, dirChooser.getSelectedFile().getPath());
 				gui.setNewOutputDir(dirChooser.getSelectedFile().getPath());
-				gui.getMainMenu().doClearOutputDir.setEnabled(true);
 			}
 		};
 	}
@@ -171,13 +166,9 @@ class ActionListener {
 	 */
 	static java.awt.event.ActionListener changeOutputDirToCurrentDir(GUI gui) {
 		return e -> {
-			// Warn the user that the selected directory will be cleared
-			if(Boolean.parseBoolean(App.preferences.getConfig(Preferences.CLEAR_OUTPUT_DIR_BEFORE_DECRYPT, "true")))
-				new InfoWindow("You have chosen, that the selected Directory will be cleared.\nBeware that this Program clear the selected Directory (Deletes all Files within)! Don't select directories where you have important Files or Sub-Directories in!\n\n(Or turn off the clearing under Options)", "Important Info about your Files").show(gui.getMainWindow());
-
 			int answer = JOptionPane.showOptionDialog(
 					gui.getMainWindow(),
-					"Do you really want to change the output directory to the Directory of this Program?",
+					"¿Usar la carpeta del programa como destino base?",
 					"Change Directory",
 					JOptionPane.YES_NO_OPTION,
 					JOptionPane.QUESTION_MESSAGE,
@@ -189,12 +180,11 @@ class ActionListener {
 			if(answer != JOptionPane.YES_OPTION)
 				return;
 
-			final String newDir = ".";
+			final String newDir = App.applicationFolder().toString();
 
 			App.preferences.setConfig(Preferences.LAST_OUTPUT_PARENT_DIR, newDir);
 			App.preferences.setConfig(Preferences.LAST_OUTPUT_DIR, newDir);
 			gui.setNewOutputDir(newDir);
-			gui.getMainMenu().doClearOutputDir.setEnabled(false);
 		};
 	}
 

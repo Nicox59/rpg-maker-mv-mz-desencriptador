@@ -40,7 +40,7 @@ public class GUI {
 	private final JTextField outputField = new JTextField();
 	private final JLabel status = new JLabel("Selecciona la carpeta del juego.");
 	private final JButton chooseProject = new JButton("Elegir carpeta del juego…");
-	private final JButton chooseOutput = new JButton("Cambiar…");
+	private final JButton chooseOutput = new JButton("Cambiar carpeta base…");
 	private final JButton showOutput = new JButton("Abrir carpeta");
 	private final JButton decryptAll = new JButton("Desencriptar archivos");
 	private boolean extractionRunning;
@@ -53,9 +53,10 @@ public class GUI {
 		mainMenu.encrypt.setEnabled(ready && rpgProject != null && !rpgProject.getResourceFiles().isEmpty());
 		chooseProject.setEnabled(ready);
 		chooseOutput.setEnabled(ready);
-		boolean hasOutput = Files.isDirectory(Paths.get(App.outputDir));
+		boolean hasOutput = Files.isDirectory(projectOutputDirectory());
 		showOutput.setEnabled(hasOutput);
 		mainMenu.openOutputDirExplorer.setEnabled(hasOutput);
+		mainMenu.doClearOutputDir.setEnabled(ready && hasOutput && rpgProject != null);
 		decryptAll.setEnabled(ready && mainMenu.allFiles.isEnabled() && rpgProject != null);
 	}
 
@@ -75,6 +76,9 @@ public class GUI {
 	void refreshProjectPaths() {
 		sourceField.setText(rpgProject == null ? "" : rpgProject.getPath());
 		sourceField.setCaretPosition(0);
+		outputField.setText(projectOutputDirectory().toString());
+		outputField.setToolTipText(outputField.getText());
+		outputField.setCaretPosition(0);
 		refreshActions();
 	}
 
@@ -87,6 +91,7 @@ public class GUI {
 		if (!Files.exists(folder))
 			return false;
 		try {
+			validateProjectOutput(folder);
 			Path realFolder = folder.toRealPath();
 			Path appFolder = App.applicationFolder().toRealPath();
 			Path gameFolder = rpgProject == null ? null : Paths.get(rpgProject.getPath()).toRealPath();
@@ -119,11 +124,32 @@ public class GUI {
 		}
 	}
 
+	Path projectOutputDirectory() {
+		Path base = Paths.get(App.outputDir);
+		if (rpgProject == null)
+			return base;
+
+		Path gameFolder = Paths.get(rpgProject.getPath()).getFileName();
+		return base.resolve(gameFolder == null ? "Juego RPG Maker" : gameFolder.toString());
+	}
+
+	void validateProjectOutput(Path destination) throws IOException {
+		if (Files.exists(destination, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+			Path realDestination = destination.toRealPath();
+			Path expected = destination.getParent().toRealPath().resolve(destination.getFileName());
+			if (Files.isSymbolicLink(destination) || !realDestination.equals(expected))
+				throw new IOException("La subcarpeta del juego redirige a otra ubicación.");
+			if (realDestination.equals(Paths.get(rpgProject.getPath()).toRealPath()))
+				throw new IOException("Elige una carpeta base distinta para evitar escribir sobre el juego.");
+		}
+	}
+
 	private void openOutputFolder() {
+		Path folder = projectOutputDirectory();
 		try {
-			Desktop.getDesktop().open(Paths.get(App.outputDir).toFile());
+			Desktop.getDesktop().open(folder.toFile());
 		} catch (IOException | UnsupportedOperationException | IllegalArgumentException error) {
-			JOptionPane.showMessageDialog(mainWindow, "No se pudo abrir la carpeta:\n" + App.outputDir,
+			JOptionPane.showMessageDialog(mainWindow, "No se pudo abrir la carpeta:\n" + folder,
 					"Abrir carpeta", JOptionPane.ERROR_MESSAGE);
 		}
 	}
@@ -175,6 +201,12 @@ public class GUI {
 		this.createWindowGUI();
 
 		this.mainMenu.assignActionListeners(this);
+		this.mainMenu.openOutputDirExplorer.addActionListener(e -> openOutputFolder());
+		this.mainMenu.doClearOutputDir.addActionListener(e -> {
+			Path folder = projectOutputDirectory();
+			if (rpgProject != null && confirmClearOutput(folder))
+				new WorkerDirectoryClearing(this, folder.toString()).actionPerformed(e);
+		});
 		this.setNewOutputDir(App.outputDir);
 		this.mainWindow.pack();
 		this.mainWindow.setLocationRelativeTo(null);
@@ -376,28 +408,13 @@ public class GUI {
 	}
 
 	/**
-	 * Set the new Output dir & assign new ActionListeners
+	 * Updates the base directory used to create per-game output folders.
 	 *
-	 * @param newOutputDir - New Output-Directory
+	 * @param newOutputDir - Base output directory
 	 */
 	void setNewOutputDir(String newOutputDir) {
 		App.outputDir = Paths.get(newOutputDir).toAbsolutePath().normalize().toString();
-		if (rpgProject != null)
-			rpgProject.setOutputPath(App.outputDir);
-		outputField.setText(App.outputDir);
-		outputField.setCaretPosition(0);
-
-		// Remove old ActionListener
-		Functions.buttonRemoveAllActionListeners(this.mainMenu.openOutputDirExplorer);
-		Functions.buttonRemoveAllActionListeners(this.mainMenu.doClearOutputDir);
-
-		// New ActionListener
-		this.mainMenu.openOutputDirExplorer.addActionListener(e -> openOutputFolder());
-		this.mainMenu.doClearOutputDir.addActionListener(e -> {
-			if (confirmClearOutput(Paths.get(App.outputDir)))
-				new WorkerDirectoryClearing(this, App.outputDir).actionPerformed(e);
-		});
-		refreshActions();
+		refreshProjectPaths();
 	}
 
 	/**

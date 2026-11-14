@@ -83,9 +83,6 @@ class WorkerDirectoryClearing extends SwingWorker<Void, Void> implements ActionL
 		this.jDialog.dispose();
 		gui.setExtractionRunning(false);
 
-		// Reset this ActionListener
-		if(directoryPath != null)
-			gui.setNewOutputDir(this.directoryPath);
 	}
 
 	/**

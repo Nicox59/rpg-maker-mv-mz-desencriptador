@@ -6,7 +6,8 @@ Adaptación en español del desencriptador de Petschko para RPG Maker MV y MZ. L
 
 1. Descarga el ZIP de Windows de la [última versión](https://github.com/Nicox59/rpg-maker-mv-mz-desencriptador/releases/latest) y extrae su contenido.
 2. Haz doble clic en **Abrir desencriptador.bat**. También puedes abrir directamente **RPG Maker MV-MZ Desencriptador.jar**. Se requiere Java 8 o posterior.
-3. Elige la carpeta del juego y pulsa **Desencriptar archivos**. El destino inicial es `output` junto al JAR. Usa **Cambiar…** para elegir otro destino o **Abrir carpeta** para ver el resultado.
+3. Elige la carpeta del juego. Usa **Cambiar carpeta base…** para seleccionar dónde reunir las extracciones. La carpeta base inicial es `output` junto al JAR.
+4. Pulsa **Desencriptar archivos**. El programa crea una subcarpeta con el nombre de la carpeta del juego. Por ejemplo, si la base es `D:\Imagenes\resultados desencriptador` y el juego está en una carpeta llamada `Mi juego`, el destino será `D:\Imagenes\resultados desencriptador\Mi juego`. **Abrir carpeta** abre ese destino.
 
 La extracción conserva la estructura de carpetas, omite archivos existentes por defecto y muestra los archivos guardados, omitidos y con errores.
 

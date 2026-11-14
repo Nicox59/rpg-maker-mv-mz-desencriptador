@@ -15,6 +15,7 @@ import javax.swing.ProgressMonitor;
 import java.awt.event.ActionEvent;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.concurrent.ExecutionException;
 import java.awt.event.ActionListener;
@@ -100,22 +101,27 @@ public class WorkerEncryption  extends SwingWorker<Void, Void> implements Action
 	 * Prepares the Output Dir by either setting the alternative dir or clearing it, if it's so desired by the User
 	 */
 	protected void prepareOutputDir() throws IOException {
-		String destination = this.alternateOutPutDir == null ? App.outputDir : this.alternateOutPutDir;
-		Files.createDirectories(Paths.get(destination));
-		gui.getRpgProject().setOutputPath(destination);
+		Path destination = outputDirectory();
+		if (alternateOutPutDir == null)
+			gui.validateProjectOutput(destination);
+		Files.createDirectories(destination);
+		gui.getRpgProject().setOutputPath(destination.toString());
 
-		// Clear Output-Dir if checked but only if not alternate output dir or current dir
-		if(!App.outputDir.equals(".") && this.alternateOutPutDir == null) {
-			if(
-				Functions.strToBool(
-					App.preferences.getConfig(Preferences.CLEAR_OUTPUT_DIR_BEFORE_DECRYPT, "false")
-				) && ! this.ignoreClearing
-			) {
-				this.progressMonitor.setNote("Clearing Output-Directory...");
-				if (new java.io.File(App.outputDir).exists() && !File.clearDirectory(App.outputDir))
-					throw new IOException("No se pudo vaciar la carpeta de destino.");
-			}
+		if (shouldClearOutput()) {
+			this.progressMonitor.setNote("Vaciando la carpeta de destino…");
+			if (!File.clearDirectory(destination.toString()))
+				throw new IOException("No se pudo vaciar la carpeta de destino.");
 		}
+	}
+
+	Path outputDirectory() {
+		return alternateOutPutDir == null ? gui.projectOutputDirectory()
+				: Paths.get(alternateOutPutDir).toAbsolutePath().normalize();
+	}
+
+	boolean shouldClearOutput() {
+		return alternateOutPutDir == null && !ignoreClearing && Boolean.parseBoolean(
+				App.preferences.getConfig(Preferences.CLEAR_OUTPUT_DIR_BEFORE_DECRYPT, "false"));
 	}
 
 	/**
@@ -312,10 +318,8 @@ public class WorkerEncryption  extends SwingWorker<Void, Void> implements Action
 	public void actionPerformed(ActionEvent e) {
 		if (gui.isExtractionRunning())
 			return;
-		if (!ignoreClearing && Boolean.parseBoolean(App.preferences.getConfig(
-				Preferences.CLEAR_OUTPUT_DIR_BEFORE_DECRYPT, "false"))
-				&& new java.io.File(App.outputDir).exists()
-				&& !gui.confirmClearOutput(Paths.get(App.outputDir)))
+		Path destination = outputDirectory();
+		if (shouldClearOutput() && Files.exists(destination) && !gui.confirmClearOutput(destination))
 			return;
 		gui.setExtractionRunning(true);
 		execute();

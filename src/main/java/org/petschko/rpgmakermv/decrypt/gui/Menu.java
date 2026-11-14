@@ -102,7 +102,7 @@ class Menu extends JMenuBar {
 		this.openCurrentDir = new JMenuItem("Abrir juego desde el directorio de inicio");
 		this.openCurrentDirDecrypt = new JMenuItem("Desencriptar en el directorio de inicio");
 		this.openCurrentDirEncrypt = new JMenuItem("Encriptar en el directorio de inicio…");
-		this.changeOutputDir = new JMenuItem("Cambiar carpeta de destino…");
+		this.changeOutputDir = new JMenuItem("Cambiar carpeta base de destino…");
 		this.changeOutputDirToCurrent = new JMenuItem("Usar directorio de inicio como destino…");
 		this.openRPGDirExplorer = new JMenuItem("Abrir carpeta del juego");
 		this.openOutputDirExplorer = new JMenuItem("Abrir carpeta de destino");
@@ -119,7 +119,7 @@ class Menu extends JMenuBar {
 		// Sub-Items
 		this.ignoreFakeHeader = new JCheckBoxMenuItem("Omitir comprobación de cabecera");
 		this.loadInvalidRPGDirs = new JCheckBoxMenuItem("Permitir carpetas sin validar");
-		this.clearOutputDir = new JCheckBoxMenuItem("Vaciar destino antes de procesar");
+		this.clearOutputDir = new JCheckBoxMenuItem("Vaciar salida del juego antes de procesar");
 		this.overwriteExistingFiles = new JCheckBoxMenuItem("Sobrescribir archivos existentes");
 		this.checkForUpdates = new JCheckBoxMenuItem("Auto check for Updates");
 	}
@@ -166,7 +166,7 @@ class Menu extends JMenuBar {
 		this.detectKeyFromEncryptedImg = new JMenuItem("Extraer clave de .rpgmvp o .png_…");
 		this.restoreProjectMV = new JMenuItem("Restore-Project (MV) (Experimental)");
 		this.restoreProjectMZ = new JMenuItem("Restore-Project (MZ) (Experimental)");
-		this.doClearOutputDir = new JMenuItem("Vaciar carpeta de destino…");
+		this.doClearOutputDir = new JMenuItem("Vaciar salida del juego…");
 	}
 
 	/**
@@ -353,8 +353,6 @@ class Menu extends JMenuBar {
 				this.overwriteExistingFiles.setState(true);
 		} else
 			this.overwriteExistingFiles.setEnabled(false);
-
-		this.doClearOutputDir.setEnabled(!App.preferences.getConfig(Preferences.LAST_OUTPUT_DIR, "").equals("."));
 
 		if(Config.UPDATE_CHECK) {
 			if(Functions.strToBool(App.preferences.getConfig(Preferences.AUTO_CHECK_FOR_UPDATES, "true")))

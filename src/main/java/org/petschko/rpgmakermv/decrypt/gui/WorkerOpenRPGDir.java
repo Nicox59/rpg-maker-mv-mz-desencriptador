@@ -14,7 +14,6 @@ import org.petschko.rpgmakermv.decrypt.RPG_Project;
 
 import javax.swing.*;
 import java.awt.BorderLayout;
-import java.io.IOException;
 
 /**
  * @author Peter Dragicevic
@@ -120,18 +119,6 @@ class WorkerOpenRPGDir extends SwingWorker<Void, Void> {
 
 			// Set values for the GUI and the Decrypter
 			gui.setDecrypter(new Decrypter());
-			try {
-				gui.getRpgProject().setOutputPath(File.convertRelativePathToAbsolute(App.outputDir));
-			} catch (IOException e) {
-				ErrorWindow errorWindow = new ErrorWindow(
-						"Cant convert the relative output Path to an absolute Path...",
-						ErrorWindow.ERROR_LEVEL_ERROR,
-						false
-				);
-				errorWindow.show(gui.getMainWindow());
-				gui.closeRPGProject();
-				return;
-			}
 			gui.getMainMenu().enableOnRPGProject(true, gui);
 			gui.getMainMenu().assignRPGActionListener(gui);
 
